@@ -808,7 +808,7 @@ void G4TRunAction::CreateThreadRegionResultFile(){
 
         // just for Detector calculation
         if(SimulationIntExtNeutDet == "Detector"){
-            if(!OrgansNameVector[jk].contains("D")){
+            if(OrgansNameVector[jk] != "D"){
                 continue;
             }
         }

@@ -79,7 +79,7 @@ extern  G4String UserParametersForCPPCodeImplementation;
 extern G4ThreeVector PointSourcePositionTowardDetector;
 extern G4double ThetaDirectionValueTowardDetector;
 extern G4double PhiDirectionValueTowardDetector;
-
+extern G4bool UseVolumeColour;
 
 extern std::vector<G4String> SourceRegionsNamesToBeIgnoredValues;
 

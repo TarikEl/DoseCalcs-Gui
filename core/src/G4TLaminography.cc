@@ -72,6 +72,7 @@ extern G4ThreeVector PointSourcePositionTowardDetector;
 extern G4double ThetaDirectionValueTowardDetector;
 extern G4double PhiDirectionValueTowardDetector;
 extern G4String UserParametersForCPPCodeImplementation;
+extern G4bool UseVolumeColour;
 
 G4TLaminography::G4TLaminography(){}
 G4TLaminography::~G4TLaminography(){}
@@ -109,15 +110,15 @@ G4VPhysicalVolume* G4TLaminography::ConstructPhysicalVolume(){
     WorldPhysicalVolume = new G4PVPlacement(nullptr, G4ThreeVector(), worldLogic, "WorldPhys", nullptr, false, 0, true);
 
 
-    // ==== PIPE ====
-    G4double pipeRadiusOuter = 16.0*cm;
-    G4double pipeRadiusInner = 15.0*cm;
+    // Although these parameters are defined in each condition scope, it is needed to define the position of detector which is ou of condition scope
+    G4double pipeRadiusOuter = 15.5*cm;
     G4double pipeLength      = 280 *cm;
-    G4double sourceSideX   = -pipeRadiusInner;  // = –15 cm  (radiation source side)
+    G4double pipeRadiusInner = pipeRadiusOuter-0.5*cm;
+    G4double sourceSideX     = -pipeRadiusInner;  // = –15 cm  (radiation source side)
     G4double detectorSideX = +pipeRadiusInner;  // = +15 cm  (detector side)
 
 
-    G4String ControlFor = "ColumnCanals";//ColumnCanals, Simple, CokingInOilPipe, ForSpectrumGeneration, DifferentShapes, SedimentAndCorrosionFromSrcAndDetSides
+    G4String ControlFor = "SedimentAndCorrosionFromSrcAndDetSides";//ColumnCanals, Simple, CokingInOilPipe, ForSpectrumGeneration, DifferentShapes, SedimentAndCorrosionFromSrcAndDetSides
 
         // 1 Coking in Oil Pipe	Crude Oil (G4_OCTANE)	Carbon (G4_C)	Heavy carbon deposits (coke) inside refinery pipes.
         // 2 Scale in Water PipeWater (G4_WATER)Calcium Carbonate (G4_CALCIUM_CARBONATE)"Limescale" buildup blocking industrial cooling systems.
@@ -126,6 +127,13 @@ G4VPhysicalVolume* G4TLaminography::ConstructPhysicalVolume(){
         // 5 Paraffin Wax PlugCrude Oil (G4_OCTANE)Paraffin (G4_PARAFFIN)Wax precipitation in subsea pipelines due to cold temperatures.
 
     if(ControlFor == "Simple"){
+
+        pipeRadiusOuter = 15.5*cm;
+        pipeLength      = 280 *cm;
+        pipeRadiusInner = pipeRadiusOuter-0.5*cm;
+        sourceSideX     = -pipeRadiusInner;  // = –15 cm  (radiation source side)
+        detectorSideX = +pipeRadiusInner;  // = +15 cm  (detector side)
+
 
         auto pipeSolid = new G4Tubs("Pipe", pipeRadiusInner, pipeRadiusOuter, pipeLength/2, 0, 360*deg);
         auto pipeLogic = new G4LogicalVolume(pipeSolid, Aluminum, "PipeLogic");
@@ -948,7 +956,51 @@ G4VPhysicalVolume* G4TLaminography::ConstructPhysicalVolume(){
     }
     else if(ControlFor == "SedimentAndCorrosionFromSrcAndDetSides"){
 
-        auto Oil     = nist->FindOrBuildMaterial("G4_OCTANE");          // Crude oil surrogate
+
+        pipeRadiusOuter = 15.5*cm;
+        pipeLength      = 280 *cm;
+        pipeRadiusInner = pipeRadiusOuter-0.5*cm;
+        sourceSideX     = -pipeRadiusInner;  // = –15 cm  (radiation source side)
+        detectorSideX = +pipeRadiusInner;  // = +15 cm  (detector side)
+
+        // ---- 4 Different Fluid Materials with Extreme Density Variations ----
+        // Range: ~0.01 g/cm³ (Heavy Gas) to ~1.10 g/cm³ (Bitumen/Sludge)
+
+        G4Material* Oil;
+
+        G4Element* elC_Fluid = nist->FindOrBuildElement("C");
+        G4Element* elH_Fluid = nist->FindOrBuildElement("H");
+        G4Element* elO_Fluid = nist->FindOrBuildElement("O");
+        G4Element* elS_Fluid = nist->FindOrBuildElement("S");
+
+        // 1. Heavy Gas (e.g., Compressed Methane / Natural Gas)
+        // Density: 0.01 g/cm³
+        G4Material* Fluid_HeavyGas = new G4Material("HeavyGas_Methane", 0.01 * g/cm3, 2);
+        Fluid_HeavyGas->AddElement(elC_Fluid, 1);
+        Fluid_HeavyGas->AddElement(elH_Fluid, 4);
+
+        // 2. Light Oil (e.g., Kerosene / Light Naphtha)
+        // Density: 0.70 g/cm³
+        G4Material* Fluid_LightOil = new G4Material("LightOil_Kerosene", 0.70 * g/cm3, 2);
+        Fluid_LightOil->AddElement(elC_Fluid, 0.84);
+        Fluid_LightOil->AddElement(elH_Fluid, 0.16);
+
+        // 3. Heavy Oil (e.g., Heavy Crude Oil)
+        // Density: 0.95 g/cm³
+        G4Material* Fluid_HeavyOil = new G4Material("HeavyOil_Crude", 0.95 * g/cm3, 3);
+        Fluid_HeavyOil->AddElement(elC_Fluid, 0.85);
+        Fluid_HeavyOil->AddElement(elH_Fluid, 0.12);
+        Fluid_HeavyOil->AddElement(elS_Fluid, 0.03);
+
+        // 4. Bitumen / Sludge (Denser than water)
+        // Density: 1.10 g/cm³
+        G4Material* Fluid_Bitumen = new G4Material("Bitumen_Sludge", 1.10 * g/cm3, 3);
+        Fluid_Bitumen->AddElement(elC_Fluid, 0.88);
+        Fluid_Bitumen->AddElement(elH_Fluid, 0.08);
+        Fluid_Bitumen->AddElement(elS_Fluid, 0.04);
+
+        Oil     = nist->FindOrBuildMaterial("G4_OCTANE");          // Crude oil surrogate
+
 
         // ---- High-Strength Carbon Steel  (ASTM A106 / API 5L grade B) ----------
         // Composition by mass fraction:
@@ -1005,13 +1057,6 @@ G4VPhysicalVolume* G4TLaminography::ConstructPhysicalVolume(){
         G4double zObj4 = +30.0 * cm;   // Object 4 zone centre
         G4double zObj5 = +70.0 * cm;   // Object 3 zone centre
         G4double zObj6 = +110.0 * cm;   // Object 4 zone centre
-
-
-
-
-
-
-
 
 
 
@@ -1494,9 +1539,6 @@ G4VPhysicalVolume* G4TLaminography::ConstructPhysicalVolume(){
 
 
     }
-
-
-
     else if(ControlFor == "ColumnCanals"){
 
         // ======================================================================

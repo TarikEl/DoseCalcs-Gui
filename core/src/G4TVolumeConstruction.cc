@@ -811,10 +811,14 @@ void G4TVolumeConstruction::makeVolumeVisualization()
                 VolumeVisAtt->SetForceSolid(true);
 
             }
+
+
             LV->SetVisAttributes(VolumeVisAtt);
 
+
         }else{
-            G4Colour colour = G4Colour((G4double)G4UniformRand(), (G4double)G4UniformRand(), (G4double)G4UniformRand());
+            G4Colour colour = G4Colour(1., 1., 1.);
+            //G4Colour colour = G4Colour((G4double)G4UniformRand(), (G4double)G4UniformRand(), (G4double)G4UniformRand());
             G4VisAttributes* VolumeVisAtt = new G4VisAttributes(colour);
             // Visualization Attributes
             VolumeVisAtt->SetVisibility(true);
@@ -826,6 +830,21 @@ void G4TVolumeConstruction::makeVolumeVisualization()
                     break;
                 }
             }
+
+            // by choice
+            //std::cout<<"\n\n\n\n\n  " << LVN << "  \n\n\n\n\n\n\n" <<std::endl;
+
+            if(LVN == "PipeLogic"){
+                G4Colour colour = G4Colour(1., 1., 1.);
+                VolumeVisAtt = new G4VisAttributes(colour);
+                // Visualization Attributes
+                //VolumeVisAtt->SetVisibility(true);
+                VolumeVisAtt->SetForceSolid(false);
+
+                //std::cout<<"\n\n\n\n\n\n  2  \n\n\n\n\n\n" <<std::endl;
+
+            }
+
             LV->SetVisAttributes(VolumeVisAtt);
         }
     }

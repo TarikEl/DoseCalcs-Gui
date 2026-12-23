@@ -171,6 +171,7 @@ std::vector<double*> RadioNuclideEneVec;
 std::vector<unsigned int> RadioNuclideSpectrumOrDiscreteVec;
 
 bool UseVoxelsColour;
+bool UseVolumeColour;
 bool ForceSolid;
 
 
